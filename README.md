@@ -33,7 +33,8 @@ separate bar at the edge of the screen.
 [Displays](#multiple-displays) ·
 [Full screen](#full-screen-and-overview) ·
 [Many apps](#many-open-apps) ·
-[Clock](#clock)
+[Clock](#clock) ·
+[Settings](#bar-settings)
 
 Click any animation below to open it as a sharper video.
 
@@ -76,7 +77,8 @@ After the first install, log out and back in. You don't need `sudo`.
 
 To update, run `git pull` and then `./install.sh` in the same folder.
 
-To uninstall, run `./uninstall.sh`. It also deletes the saved position of the bar.
+To uninstall, run `./uninstall.sh`. It also deletes the saved settings of the bar, but keeps your own colors in
+`~/.config/live-apps/style.css`.
 
 ## Using it
 
@@ -143,8 +145,11 @@ them. In other terminals you only see the terminal's own icon.
 | Mark | Meaning |
 |---|---|
 | Dots below | Number of open windows, up to 3 |
-| Orange number | Waiting notifications |
-| Orange background | A window wants your attention |
+| Colored number | Waiting notifications |
+| Colored background | A window wants your attention |
+
+The color is the accent color you chose in GNOME's Settings, under Appearance (GNOME 47 and newer). On older GNOME
+it is orange.
 | Speaker | The app is playing sound |
 
 ### Notification badges
@@ -183,7 +188,27 @@ When the icons no longer fit, scrolling moves the bar itself instead of switchin
 ### Clock
 
 The time is shown in small type at the end of the bar, on any edge. It follows the 12 or 24-hour setting of GNOME, and it
-stays in place when the icons scroll.
+stays in place when the icons scroll. You can hide it in the bar's settings.
+
+## Bar settings
+
+Right-click the clock, or open **Bar settings** at the bottom of any icon's menu. The second way works even with the
+clock hidden.
+
+| Setting | What it does |
+|---|---|
+| Show clock | Shows or hides the clock |
+| Color circles | Background color of the bar; the first one is the theme's color |
+| See-through | Makes the background of the bar more transparent |
+| Small icons / Medium icons / Large icons | Size of the icons; the bar grows with them |
+| Edit colors… | Opens your own style file, for everything else |
+
+### Your own colors
+
+For more than the menu offers, **Edit colors…** creates `~/.config/live-apps/style.css` with examples, such as the
+shape of the corners or the color of the badges. A color picked in the menu wins over the background set here; pick the
+first circle to use the file's. Remove the comment marks around a line and save: the bar changes right away. Updates never touch
+this file.
 
 ## Privacy
 
@@ -192,7 +217,8 @@ Live Apps never connects to the internet and sends no data anywhere. Everything 
 - which program runs in a terminal, from `/proc` and from Terminator itself
 - which app is playing sound, from `pw-dump` or `pactl`
 
-All it saves is where the bars are and the order of the icons, in `~/.config/live-apps/settings.json`.
+All it saves is where the bars are, the order of the icons and the bar's settings, in
+`~/.config/live-apps/settings.json`, and your own colors in `~/.config/live-apps/style.css` if you make that file.
 
 ## Known limits
 
@@ -232,13 +258,13 @@ The settings are at the top of `extension/tray.js`. Run `./install.sh` after cha
 |---|---|
 | `EDGES` | The edges the bar can use, and its thickness there |
 | `DEFAULT_PLACE` | Where the bar sits before you move it |
-| `ICON_SIZE` | Icon size |
+| `ICON_SIZES` | The icon sizes offered in the bar's settings |
 | `PREVIEW_WIDTH`, `PREVIEW_HEIGHT` | Largest size of a window in the preview |
 | `PREVIEW_DELAY_MS` | Delay before the preview opens |
 | `SHORTCUTS` | Keyboard shortcuts |
 | `TERMINAL_SCAN_MS` | How often to check what is running in the terminal |
 
-- **Colors and spacing:** `extension/stylesheet.css`
+- **Colors and shapes:** Bar settings → Edit colors… (see [Your own colors](#your-own-colors))
 - **Icon for a terminal program:** add `extension/icons/<program>.svg`
 - **Make windows leave room for the bar:** change `affectsStruts: false` to `true`
 
@@ -254,6 +280,7 @@ The settings are at the top of `extension/tray.js`. Run `./install.sh` after cha
 - `extension/extension.js`: loads `tray.js`; if this file changes, log out and back in
 - `extension/legacy/`: the same code for GNOME 3.36 to 44, generated from `tray.js` and `compat.js` by `build.py`
 - `extension/stylesheet.css`: appearance
+- `extension/accent.css`: the accent color of GNOME 47 and newer
 - `extension/icons/`: optional icons for terminal programs (empty by default)
 - `install.sh`, `uninstall.sh`: install and uninstall
 - `package.py`: makes the two zip files for a release in `dist/`

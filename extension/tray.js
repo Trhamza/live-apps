@@ -28,7 +28,48 @@ const DRAG_THRESHOLD = 10;   // a drag starts only after moving this many pixels
 const EDGE_SWITCH_GAP = 40;  // extra distance needed at a corner, so the bar doesn't flicker between two edges
 const SETTINGS_FILE = GLib.build_filenamev(
     [GLib.get_user_config_dir(), 'live-apps', 'settings.json']);
-const ICON_SIZE = 26;
+// Icon sizes to choose from in the bar's settings; the bar grows with the icons.
+const ICON_SIZES = {small: 20, medium: 26, large: 32};
+const DEFAULT_ICON_SIZE = 'medium';
+// Background colors of the bar to choose from in its settings; "theme" keeps the stylesheet's color.
+const BAR_COLORS = {
+    theme: null,
+    black: [0, 0, 0],
+    gray: [72, 72, 78],
+    blue: [28, 48, 86],
+    purple: [64, 38, 92],
+    teal: [16, 74, 80],
+    green: [34, 76, 44],
+    red: [100, 30, 38],
+    brown: [86, 58, 36],
+};
+const BAR_OPACITY = 0.92;
+const SEE_THROUGH_OPACITY = 0.6;
+// Your own colors, loaded on top of the extension's stylesheet. "Edit colors…" creates it.
+const USER_STYLE_FILE = GLib.build_filenamev(
+    [GLib.get_user_config_dir(), 'live-apps', 'style.css']);
+const STYLE_RELOAD_MS = 200;      // saving a file can report several changes at once
+// GNOME 47 added an accent color, which stylesheets use as -st-accent-color.
+const HAS_ACCENT_COLOR = 'accent_color' in St.Settings.get();
+const USER_STYLE_EXAMPLE = `/* Live Apps: your own colors and shapes.
+ * Remove the comment marks around a line to use it, then save: the bar changes right away.
+ * Colors can be written as #rrggbb or rgba(red, green, blue, opacity). */
+
+/* Background of the bar */
+/* .live-apps-tray { background-color: rgba(36, 36, 40, 0.92); } */
+
+/* Round or square corners */
+/* .live-apps-tray { border-radius: 16px; } */
+
+/* Notification badges */
+/* .live-apps-badge { background-color: #e95420; } */
+
+/* Dots under the app in front */
+/* .live-apps-item:checked .live-apps-dot { background-color: #e95420; } */
+
+/* Clock */
+/* .live-apps-clock { color: white; font-size: 0.7em; } */
+`;
 const MAX_DOTS = 3;
 const PREVIEW_WIDTH = 220;        // largest size of a window in the preview
 const PREVIEW_HEIGHT = 140;
@@ -90,10 +131,18 @@ function readStat(pid) {
     return text.slice(text.lastIndexOf(')') + 2).split(' ');
 }
 
-// The file holds the bar's place on each display and the icon order set by hand.
+// The file holds the bar's place on each display, the icon order set by hand and the bar's settings.
 // Older versions saved a single place; it becomes the starting place on every display.
 function loadSettings() {
-    const settings = {places: {}, order: [], defaultPlace: DEFAULT_PLACE};
+    const settings = {
+        places: {},
+        order: [],
+        defaultPlace: DEFAULT_PLACE,
+        showClock: true,
+        iconSize: DEFAULT_ICON_SIZE,
+        barColor: 'theme',
+        seeThrough: false,
+    };
     const validPlace = place => Object.keys(EDGES).includes(place?.edge) && Number.isFinite(place.offset)
         ? {edge: place.edge, offset: clamp(place.offset, 0, 1)} : null;
     try {
@@ -106,6 +155,14 @@ function loadSettings() {
         }
         if (Array.isArray(saved.order))
             settings.order = saved.order.filter(key => typeof key === 'string');
+        if (typeof saved.showClock === 'boolean')
+            settings.showClock = saved.showClock;
+        if (Object.keys(ICON_SIZES).includes(saved.iconSize))
+            settings.iconSize = saved.iconSize;
+        if (Object.keys(BAR_COLORS).includes(saved.barColor))
+            settings.barColor = saved.barColor;
+        if (typeof saved.seeThrough === 'boolean')
+            settings.seeThrough = saved.seeThrough;
     } catch (e) {
         if (!e.matches?.(GLib.FileError, GLib.FileError.NOENT))
             console.warn('live-apps: could not read the settings:', e);
@@ -113,12 +170,12 @@ function loadSettings() {
     return settings;
 }
 
-function saveSettings({places, order}) {
+function saveSettings({places, order, showClock, iconSize, barColor, seeThrough}) {
     try {
         GLib.mkdir_with_parents(GLib.path_get_dirname(SETTINGS_FILE), 0o755);
         // Ids such as "window:75" disappear with the window, so they are not saved.
         const lasting = order.filter(key => !key.startsWith('window:'));
-        GLib.file_set_contents(SETTINGS_FILE, JSON.stringify({places, order: lasting}));
+        GLib.file_set_contents(SETTINGS_FILE, JSON.stringify({places, order: lasting, showClock, iconSize, barColor, seeThrough}));
     } catch (e) {
         console.warn('live-apps: could not save the settings:', e);
     }
@@ -674,8 +731,10 @@ const TrayItem = GObject.registerClass({
 class TrayItem extends St.Button {
     _init(entry, bar) {
         const {app} = entry;
+        const size = ICON_SIZES[bar.tray.settings.iconSize];
         super._init({
             style_class: 'live-apps-item',
+            style: `width: ${size + 10}px; height: ${size + 14}px;`,
             button_mask: ALL_BUTTONS,
             track_hover: true,
             accessible_name: entry.name,
@@ -692,7 +751,7 @@ class TrayItem extends St.Button {
             x_expand: true,
             y_expand: true,
         });
-        box.add_child(entry.createIcon(ICON_SIZE));
+        box.add_child(entry.createIcon(size));
         this._dots = new St.BoxLayout({
             style_class: 'live-apps-dots',
             x_align: Clutter.ActorAlign.CENTER,
@@ -907,6 +966,11 @@ class TrayItem extends St.Button {
             for (const window of this.entry.windows())
                 window.delete(global.get_current_time());
         });
+        // The bar's own settings are here too, so they can be reached with the clock hidden.
+        const settings = new PopupMenu.PopupSubMenuMenuItem('Bar settings');
+        this._bar.tray.fillSettingsMenu(settings.menu);
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this.menu.addMenuItem(settings);
         this.menu.actor.updateArrowSide(this._bar.side);
         this.menu.open();
     }
@@ -1234,11 +1298,15 @@ class Bar {
         this._scroll = Compat.scrollView({x_expand: true, y_expand: true}, this._box);
         // Keeps GNOME 51's scroll gesture from clashing with dragging the bar.
         this._scroll.set_touch_scrolling?.(false);
-        this._clock = new St.Label({
+        // A right click on the clock opens the bar's settings; a left click still drags the bar.
+        this._clock = new St.Button({
             style_class: 'live-apps-clock',
+            button_mask: St.ButtonMask.SECONDARY ?? St.ButtonMask.THREE,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
+            accessible_name: 'Bar settings',
         });
+        this._clock.connect('clicked', () => this.openSettings());
         this._pill = new St.BoxLayout({
             style_class: 'live-apps-tray',
             reactive: true,
@@ -1248,6 +1316,14 @@ class Bar {
         this.actor = new EdgeStrip({name: 'liveAppsTray', child: this._pill});
         this.menuManager = new TrayMenuManager(this.actor);
         this.preview = new Preview(this);
+        this._settingsMenu = new PopupMenu.PopupMenu(this._pill, 0.5, this.side);
+        this._settingsMenu.actor.hide();
+        Main.uiGroup.add_child(this._settingsMenu.actor);
+        this.menuManager.addMenu(this._settingsMenu);
+        this._settingsMenu.connect('open-state-changed', (_menu, open) => {
+            if (open)
+                this.preview.hide();
+        });
         // Only the bar itself takes clicks, not the whole strip (this matters on X11).
         Main.layoutManager.addChrome(this.actor,
             Compat.chrome({affectsStruts: false, affectsInputRegion: false, trackFullscreen: false}));
@@ -1269,6 +1345,7 @@ class Bar {
         this.preview.hide();
         this._items.forEach(item => item.destroy());
         this._items.clear();
+        this._settingsMenu.destroy();
         this.actor.destroy();
     }
 
@@ -1306,10 +1383,13 @@ class Bar {
     layout() {
         const area = this._area();
         const {edge, offset} = this._place;
-        const {vertical, thickness} = EDGES[edge];
+        const {vertical} = EDGES[edge];
+        const thickness = EDGES[edge].thickness +
+            ICON_SIZES[this.tray.settings.iconSize] - ICON_SIZES[DEFAULT_ICON_SIZE];
         Compat.setVertical(this._box, vertical);
         Compat.setVertical(this._pill, vertical);
         this.syncClock();
+        this.syncColor();
         this._scroll.set_policy(vertical ? St.PolicyType.NEVER : St.PolicyType.EXTERNAL,
             vertical ? St.PolicyType.EXTERNAL : St.PolicyType.NEVER);
         this.actor.set_position(
@@ -1321,7 +1401,25 @@ class Bar {
     }
 
     syncClock() {
-        this._clock.text = this.tray.clockText();
+        this._clock.label = this.tray.clockText();
+        this._clock.visible = this.tray.settings.showClock;
+    }
+
+    // The color chosen in the settings; with "theme" the stylesheet, or the user's style.css, decides.
+    syncColor() {
+        const color = this.tray.barColor();
+        this._pill.style = color ? `background-color: ${color};` : null;
+    }
+
+    openSettings() {
+        if (this._settingsMenu.isOpen) {
+            this._settingsMenu.close();
+            return;
+        }
+        this._settingsMenu.removeAll();
+        this.tray.fillSettingsMenu(this._settingsMenu);
+        this._settingsMenu.actor.updateArrowSide(this.side);
+        this._settingsMenu.open();
     }
 
     // beginX, beginY: where the pointer was pressed
@@ -1484,6 +1582,52 @@ class Shortcuts {
     }
 }
 
+// Stylesheets on top of the extension's own: the GNOME accent color (GNOME 47 and newer) and the
+// user's style.css, which is loaded again whenever it is saved. GNOME carries them over to a new theme.
+class Styles {
+    constructor(dir) {
+        const user = Gio.File.new_for_path(USER_STYLE_FILE);
+        this._files = HAS_ACCENT_COLOR ? [dir.get_child('accent.css'), user] : [user];
+        this._loaded = [];
+        this._monitor = user.monitor_file(Gio.FileMonitorFlags.NONE, null);
+        this._monitor.connect('changed', () => {
+            this._timer ??= GLib.timeout_add(GLib.PRIORITY_DEFAULT, STYLE_RELOAD_MS, () => {
+                this._timer = null;
+                this._load();
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+        this._load();
+    }
+
+    destroy() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = null;
+        this._monitor.cancel();
+        this._unload();
+    }
+
+    _unload() {
+        const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+        this._loaded.forEach(file => theme.unload_stylesheet(file));
+        this._loaded = [];
+    }
+
+    _load() {
+        this._unload();
+        const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+        for (const file of this._files.filter(f => f.query_exists(null))) {
+            try {
+                theme.load_stylesheet(file);
+                this._loaded.push(file);
+            } catch (e) {
+                console.warn(`live-apps: could not load ${file.get_path()}:`, e.message);
+            }
+        }
+    }
+}
+
 // The bars of all displays and the information they share.
 export class Tray {
     // dir: the folder of the extension
@@ -1499,6 +1643,7 @@ export class Tray {
         // The wall clock ticks on the minute, and also after suspend or a change of time zone or format.
         this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._wallClock = new GnomeDesktop.WallClock();
+        this._styles = new Styles(dir);
         Compat.connect(this._wallClock, this,
             {'notify::clock': () => this._bars.forEach(bar => bar.syncClock())});
 
@@ -1541,6 +1686,102 @@ export class Tray {
         this._bars = Main.layoutManager.monitors
             .map(monitor => new Bar(this, monitor, connectors.get(monitor.index) ?? `${monitor.index}`));
         this._sync();
+    }
+
+    // The bar's settings, in the clock's menu and at the bottom of every icon's menu
+    fillSettingsMenu(menu) {
+        const clock = new PopupMenu.PopupSwitchMenuItem('Show clock', this.settings.showClock);
+        clock.connect('toggled', (_item, state) => {
+            this.settings.showClock = state;
+            saveSettings(this.settings);
+            this._bars.forEach(bar => bar.syncClock());
+        });
+        menu.addMenuItem(clock);
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addMenuItem(this._colorItem());
+        const seeThrough = new PopupMenu.PopupSwitchMenuItem('See-through', this.settings.seeThrough);
+        seeThrough.connect('toggled', (_item, state) => {
+            this.settings.seeThrough = state;
+            saveSettings(this.settings);
+            this._bars.forEach(bar => bar.syncColor());
+        });
+        menu.addMenuItem(seeThrough);
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        for (const [size, label] of [['small', 'Small icons'], ['medium', 'Medium icons'], ['large', 'Large icons']]) {
+            const item = menu.addAction(label, () => this._setIconSize(size));
+            item.setOrnament(size === this.settings.iconSize ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
+        }
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addAction('Edit colors…', () => this._editColors());
+    }
+
+    // CSS color of the bar's background, or null to leave it to the stylesheet
+    barColor() {
+        const rgb = BAR_COLORS[this.settings.barColor];
+        const opacity = this.settings.seeThrough ? SEE_THROUGH_OPACITY : BAR_OPACITY;
+        if (rgb)
+            return `rgba(${rgb.join(', ')}, ${opacity})`;
+        // The theme's color, only made lighter when asked to
+        return this.settings.seeThrough ? `rgba(36, 36, 40, ${opacity})` : null;
+    }
+
+    // A row of color swatches; the menu stays open so colors can be tried one after another.
+    _colorItem() {
+        const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+        const row = new St.BoxLayout({style_class: 'live-apps-swatches', x_expand: true});
+        const swatches = [];
+        const mark = () => swatches.forEach(([name, button]) => {
+            if (name === this.settings.barColor)
+                button.add_style_pseudo_class('checked');
+            else
+                button.remove_style_pseudo_class('checked');
+        });
+        for (const [name, rgb] of Object.entries(BAR_COLORS)) {
+            const button = new St.Button({
+                style_class: 'live-apps-swatch',
+                style: `background-color: rgb(${(rgb ?? [36, 36, 40]).join(', ')});`,
+                accessible_name: name === 'theme' ? 'Theme color' : name,
+                can_focus: true,
+            });
+            button.connect('clicked', () => {
+                this.settings.barColor = name;
+                saveSettings(this.settings);
+                this._bars.forEach(bar => bar.syncColor());
+                mark();
+            });
+            swatches.push([name, button]);
+            row.add_child(button);
+        }
+        mark();
+        item.add_child(row);
+        return item;
+    }
+
+    // The icons are made again at the new size, once the menu that asked for it has closed.
+    _setIconSize(size) {
+        if (size === this.settings.iconSize)
+            return;
+        this.settings.iconSize = size;
+        saveSettings(this.settings);
+        this._rebuildIdle ??= GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._rebuildIdle = null;
+            this._rebuild();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // Opens the user's style file in the text editor, first writing an example if there is none.
+    _editColors() {
+        try {
+            if (!GLib.file_test(USER_STYLE_FILE, GLib.FileTest.EXISTS)) {
+                GLib.mkdir_with_parents(GLib.path_get_dirname(USER_STYLE_FILE), 0o755);
+                GLib.file_set_contents(USER_STYLE_FILE, USER_STYLE_EXAMPLE);
+            }
+            Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(USER_STYLE_FILE).get_uri(),
+                global.create_app_launch_context(0, -1));
+        } catch (e) {
+            console.warn('live-apps: could not open the style file:', e.message);
+        }
     }
 
     // "14:05", or "2:05" if GNOME is set to 12 hours
@@ -1608,9 +1849,12 @@ export class Tray {
     }
 
     destroy() {
-        if (this._syncIdle)
-            GLib.source_remove(this._syncIdle);
+        for (const timer of [this._syncIdle, this._rebuildIdle]) {
+            if (timer)
+                GLib.source_remove(timer);
+        }
         this._syncIdle = null;
+        this._rebuildIdle = null;
         for (const object of [Main.layoutManager, Main.layoutManager.panelBox, Main.overview,
             global.display, Shell.AppSystem.get_default(), Shell.WindowTracker.get_default(),
             this._wallClock])
@@ -1622,5 +1866,6 @@ export class Tray {
         this.sounds.destroy();
         this.terminals.destroy();
         this.notifications.destroy();
+        this._styles.destroy();
     }
 }

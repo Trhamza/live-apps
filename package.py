@@ -44,6 +44,7 @@ package(metadata, new, {
     'extension.js': 'extension.js',
     'tray.js': 'tray.js',
     'compat.js': 'compat.js',
+    'accent.css': 'accent.css',
 }, f'{new[0]}-{new[-1]}')
 package(metadata, old, {
     'extension.js': 'legacy/extension.js',

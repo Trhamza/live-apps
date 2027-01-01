@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* GNOME 47 and newer: the highlights follow the accent color chosen in Settings, Appearance. */
+.live-apps-tray:active { border-color: -st-accent-color; }
+.live-apps-item:checked .live-apps-dot { background-color: -st-accent-color; }
+.live-apps-item.attention { background-color: -st-accent-color; }
+.live-apps-badge { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.live-apps-waiting { background-color: -st-accent-color; }
+.live-apps-preview-card.waiting { border-color: -st-accent-color; }
+.live-apps-preview-close:hover { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.live-apps-swatch:checked { border-color: -st-accent-color; }

@@ -50,7 +50,7 @@ if [ "$MAJOR" -ge 45 ] && [ -e "$TARGET/compat.js" ] && ! cmp -s extension/compa
 	RELOGIN=yes
 fi
 install -d "$TARGET"
-install -m 644 "${CODE[@]}" extension/metadata.json extension/stylesheet.css "$TARGET/"
+install -m 644 "${CODE[@]}" extension/metadata.json extension/stylesheet.css extension/accent.css "$TARGET/"
 # Start the icons afresh, so icons removed from this folder go away too.
 rm -rf "${TARGET:?}/icons"
 install -d "$TARGET/icons"

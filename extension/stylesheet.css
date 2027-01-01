@@ -27,4 +27,8 @@
 .live-apps-sound { margin: 1px; padding: 2px; border-radius: 99px; background-color: rgba(28, 28, 32, 0.85); color: #ffffff; }
 .live-apps-preview-close { margin: 4px; padding: 4px; border-radius: 99px; background-color: rgba(28, 28, 32, 0.9); color: #ffffff; }
 .live-apps-preview-close:hover { background-color: #e95420; }
+.live-apps-swatches { spacing: 6px; padding: 2px 0; }
+.live-apps-swatch { width: 18px; height: 18px; border-radius: 9px; border: 2px solid rgba(255, 255, 255, 0.15); }
+.live-apps-swatch:hover { border-color: rgba(255, 255, 255, 0.5); }
+.live-apps-swatch:checked { border-color: white; }
 .live-apps-clock { padding: 4px 3px; color: rgba(255, 255, 255, 0.85); font-size: 0.7em; font-weight: bold; text-align: center; }
