@@ -1,0 +1,7 @@
+{
+  "uuid": "live-apps@local",
+  "name": "Live Apps",
+  "description": "Shows your open apps in a separate bar at the edge of the screen.",
+  "shell-version": ["3.36", "3.38", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51"],
+  "version-name": "1.8"
+}

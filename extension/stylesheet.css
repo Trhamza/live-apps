@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+.live-apps-tray { background-color: rgba(36, 36, 40, 0.92); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); }
+.live-apps-tray:active { background-color: rgba(52, 52, 58, 0.96); border-color: #e95420; }
+.live-apps-box { padding: 4px; spacing: 4px; }
+.live-apps-item { width: 36px; height: 40px; border-radius: 10px; }
+.live-apps-item:hover { background-color: rgba(255, 255, 255, 0.12); }
+.live-apps-item:checked { background-color: rgba(255, 255, 255, 0.2); }
+.live-apps-item-box { spacing: 3px; }
+.live-apps-dots { spacing: 3px; }
+.live-apps-dot { width: 4px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.6); }
+.live-apps-item:checked .live-apps-dot { background-color: #e95420; }
+.live-apps-badge { min-width: 7px; height: 12px; margin: 1px; padding: 0 3px; border-radius: 99px; background-color: #e95420; color: #ffffff; font-size: 9px; font-weight: bold; text-align: center; }
+.live-apps-waiting { width: 8px; height: 8px; border-radius: 4px; background-color: #e95420; }
+.live-apps-title { max-width: 320px; }
+.live-apps-close { padding: 4px; border-radius: 99px; }
+.live-apps-close:hover { background-color: rgba(255, 255, 255, 0.2); }
+.live-apps-preview { background-color: rgba(28, 28, 32, 0.97); color: #ffffff; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); padding: 10px; spacing: 6px; }
+.live-apps-preview-name { font-weight: bold; }
+.live-apps-preview-row { spacing: 6px; }
+.live-apps-preview-card { padding: 6px; border-radius: 10px; border: 2px solid transparent; }
+.live-apps-preview-card.waiting { border-color: #e95420; }
+.live-apps-preview-card:hover { background-color: rgba(255, 255, 255, 0.12); }
+.live-apps-preview-card:checked { background-color: rgba(255, 255, 255, 0.2); }
+.live-apps-preview-content { spacing: 6px; }
+.live-apps-preview-title { font-size: 0.9em; }
+.live-apps-item.attention { background-color: rgba(233, 84, 32, 0.45); }
+.live-apps-sound { margin: 1px; padding: 2px; border-radius: 99px; background-color: rgba(28, 28, 32, 0.85); color: #ffffff; }
+.live-apps-preview-close { margin: 4px; padding: 4px; border-radius: 99px; background-color: rgba(28, 28, 32, 0.9); color: #ffffff; }
+.live-apps-preview-close:hover { background-color: #e95420; }
+.live-apps-clock { padding: 4px 3px; color: rgba(255, 255, 255, 0.85); font-size: 0.7em; font-weight: bold; text-align: center; }
