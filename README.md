@@ -39,7 +39,32 @@ Click any animation below to open it as a sharper video.
 
 ## Install
 
-You need Linux with GNOME 3.36 to 51, Git and Python 3. It does not work on Windows, macOS or other desktops such as KDE.
+You need Linux with GNOME 3.36 to 51. It does not work on Windows, macOS or other desktops such as KDE.
+
+### From a zip file
+
+1. Check your GNOME version with `gnome-shell --version`.
+2. From the [latest release](https://github.com/Trhamza/live-apps/releases/latest), download the file for it:
+   - GNOME 45 to 51: `live-apps-<version>-gnome45-51.zip`
+   - GNOME 3.36 to 44: `live-apps-<version>-gnome3.36-44.zip`
+3. Install it, in the folder you downloaded it to:
+
+   ```bash
+   gnome-extensions install --force live-apps-*.zip
+   ```
+
+4. Log out and back in, then turn it on in the Extensions app, or with:
+
+   ```bash
+   gnome-extensions enable live-apps@local
+   ```
+
+To update, install the new file the same way, then log out and back in. To uninstall, run
+`gnome-extensions uninstall live-apps@local`.
+
+### From the source
+
+This needs Git and Python 3, and turns the extension on for you.
 
 ```bash
 git clone https://github.com/Trhamza/live-apps.git
@@ -231,6 +256,7 @@ The settings are at the top of `extension/tray.js`. Run `./install.sh` after cha
 - `extension/stylesheet.css`: appearance
 - `extension/icons/`: optional icons for terminal programs (empty by default)
 - `install.sh`, `uninstall.sh`: install and uninstall
+- `package.py`: makes the two zip files for a release in `dist/`
 - `media/`: images and videos on this page
 
 </details>
